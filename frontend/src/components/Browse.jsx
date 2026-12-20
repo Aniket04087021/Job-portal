@@ -1,28 +1,22 @@
-import React from 'react'
+import { useEffect } from 'react'
+import { useDispatch } from 'react-redux'
 import Navbar from './shared/Navbar'
-import Job from './Job';
+import JobListings from './JobListings'
+import { setSearchedQuery } from '@/redux/jobSlice'
 
-const randomjobs = [1,2,3];
+const Browse = () => {
+    const dispatch = useDispatch();
 
-function Browse() {
-  return (
-    <div>
-      <Navbar/>
-      <div className='max-w-7xl mx-auto my-10'>
-        <h1 className='font-bold text-xl my-10'>Search Results({randomjobs.length})</h1>
-        <div className='grid grid-cols-3 gap-4 '>
-        {
-          randomjobs.map((item,index)=>{
-            return(
-              <Job/>
-            )
-          })
-        }
-        </div>
-        
-      </div>
-    </div>
-  )
+    useEffect(() => () => {
+        dispatch(setSearchedQuery(""));
+    }, [dispatch]);
+
+    return (
+        <>
+            <Navbar />
+            <JobListings heading="Search results" description="Explore roles that match your search. Refine the results with filters below." />
+        </>
+    )
 }
 
 export default Browse

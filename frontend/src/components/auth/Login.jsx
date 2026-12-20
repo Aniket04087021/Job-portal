@@ -1,148 +1,131 @@
-import React, { useState } from "react";
-import Navbar from "../shared/Navbar";
-import { Label } from "@radix-ui/react-label";
-import { Input } from "../ui/input";
-import { RadioGroup } from "../ui/radio-group";
-import { Button } from "../ui/button";
-import { Link, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
-import axios from "axios";
-import { USER_API_END_POINT } from "@/utills/constant";
-import { useDispatch, useSelector } from "react-redux";
-import { setLoading } from "@/redux/authSlice";
-import {setUser} from "@/redux/authSlice"
-
-import { Loader2 } from "lucide-react";
+import { useState } from 'react'
+import { BriefcaseBusiness, GraduationCap, Loader2, LockKeyhole, Mail, UsersRound } from 'lucide-react'
+import { Label } from '../ui/label'
+import { Input } from '../ui/input'
+import { Button } from '../ui/button'
+import axios from 'axios'
+import { USER_API_END_POINT } from '@/utills/constant'
+import { toast } from 'sonner'
+import { useDispatch, useSelector } from 'react-redux'
+import { setLoading, setUser } from '@/redux/authSlice'
+import { useNavigate } from 'react-router-dom'
 
 const Login = () => {
-  const [input, setInput] = useState({
-    email: "",
-    password: "",
-    role: "",
-  });
+    const [input, setInput] = useState({
+        email: "",
+        password: "",
+        role: "",
+    })
+    const { loading } = useSelector(store => store.auth)
+    const navigate = useNavigate()
+    const dispatch = useDispatch()
 
-  const { loading } = useSelector(store => store.auth);
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
-
-  const changeEventHandler = (e) => {
-    setInput({ ...input, [e.target.name]: e.target.value });
-  };
-
-  const submitHandler = async (e) => {
-    e.preventDefault();
-
-    try {
-      dispatch(setLoading(true));
-      const res = await axios.post(`${USER_API_END_POINT}/login`, input, {
-        headers: {
-          "Content-Type": "application/json",
-        },
-        withCredentials: true,
-      });
-
-      if (res && res.data && res.data.success) {
-        dispatch(setUser(res.data.user))
-        navigate("/");
-        toast.success(res.data.message);
-      } else {
-        toast.error("Login failed. Please try again.");
-      }
-    } catch (error) {
-      console.log(error);
-
-      if (error.response) {
-        toast.error(error.response.data.message || "An error occurred.");
-      } else if (error.request) {
-        toast.error("No response received from the server.");
-      } else {
-        toast.error(`Error: ${error.message}`);
-      }
-    } finally {
-      dispatch(setLoading(false));
+    const changeEventHandler = event => {
+        setInput(current => ({ ...current, [event.target.name]: event.target.value }))
     }
-  };
 
-  return (
-    <div>
-      <Navbar />
-      <div className="flex items-center justify-center max-w-7xl mx-auto">
-        <form
-          onSubmit={submitHandler}
-          className="w-1/2 border border-gray-200 rounded-md p-4 my-10"
-        >
-          <h1 className="font-bold text-xl mb-5">Login</h1>
+    const submitHandler = async event => {
+        event.preventDefault()
+        const email = input.email.trim()
+        if (!email) {
+            toast.error("Enter your email address.")
+            return
+        }
+        if (!["student", "recruiter"].includes(input.role)) {
+            toast.error("Choose whether you are signing in as a candidate or recruiter.")
+            return
+        }
 
-          <div className="my-2">
-            <Label>Email</Label>
-            <Input
-              type="email"
-              value={input.email}
-              name="email"
-              onChange={changeEventHandler}
-              placeholder="aniket@gmail.com"
-            />
-          </div>
+        try {
+            dispatch(setLoading(true))
+            const res = await axios.post(`${USER_API_END_POINT}/login`, { ...input, email }, {
+                headers: { "Content-Type": "application/json" },
+                withCredentials: true,
+            })
+            if (res.data.success) {
+                dispatch(setUser(res.data.user))
+                navigate("/")
+                toast.success(res.data.message || "You are signed in.")
+            } else {
+                toast.error(res.data.message || "Unable to sign in.")
+            }
+        } catch (error) {
+            toast.error(error.response?.data?.message || error.message || "Unable to sign in.")
+        } finally {
+            dispatch(setLoading(false))
+        }
+    }
 
-          <div className="my-2">
-            <Label>Password</Label>
-            <Input
-              type="password"
-              value={input.password}
-              name="password"
-              onChange={changeEventHandler}
-              placeholder="****"
-            />
-          </div>
+    return (
+        <form onSubmit={submitHandler} className="mx-auto flex h-full w-full max-w-md flex-col justify-center">
+            <div className="mb-7">
+                <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#7D1C4A]">
+                    <BriefcaseBusiness className="h-3.5 w-3.5" /> Welcome back
+                </span>
+                <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900">Sign in to your account</h1>
+                <p className="mt-2 text-sm leading-6 text-slate-500">Pick up where you left off and move your career forward.</p>
+            </div>
 
-          <div className="flex items-center justify-between">
-            <RadioGroup className="flex items-center gap-4 my-5">
-              <div className="flex items-center space-x-2">
-                <Input
-                  type="radio"
-                  name="role"
-                  value="student"
-                  checked={input.role === "student"}
-                  onChange={changeEventHandler}
-                  className="cursor-pointer"
-                />
-                <Label htmlFor="option-one">Student</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Input
-                  type="radio"
-                  name="role"
-                  value="recruiter"
-                  checked={input.role === "recruiter"}
-                  onChange={changeEventHandler}
-                  className="cursor-pointer"
-                />
-                <Label htmlFor="option-two">Recruiter</Label>
-              </div>
-            </RadioGroup>
-          </div>
-          {loading ? (
-            <Button className="w-full my-4">
-              {" "}
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Please Wait
+            <div className="space-y-4">
+                <div>
+                    <Label htmlFor="login-email" className="text-sm font-medium text-slate-700">Email address</Label>
+                    <div className="relative mt-1.5">
+                        <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <Input
+                            id="login-email"
+                            type="email"
+                            name="email"
+                            autoComplete="email"
+                            required
+                            value={input.email}
+                            onChange={changeEventHandler}
+                            placeholder="you@example.com"
+                            className="h-12 rounded-xl border-slate-200 bg-slate-50 pl-10 focus-visible:bg-white focus-visible:ring-[#7D1C4A]"
+                        />
+                    </div>
+                </div>
+
+                <div>
+                    <Label htmlFor="login-password" className="text-sm font-medium text-slate-700">Password</Label>
+                    <div className="relative mt-1.5">
+                        <LockKeyhole className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <Input
+                            id="login-password"
+                            type="password"
+                            name="password"
+                            autoComplete="current-password"
+                            required
+                            value={input.password}
+                            onChange={changeEventHandler}
+                            placeholder="Enter your password"
+                            className="h-12 rounded-xl border-slate-200 bg-slate-50 pl-10 focus-visible:bg-white focus-visible:ring-[#7D1C4A]"
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <fieldset className="mt-5">
+                <legend className="text-sm font-medium text-slate-700">I am signing in as</legend>
+                <div className="mt-2 grid grid-cols-2 gap-3">
+                    <label className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-3 text-sm transition ${input.role === "student" ? "border-[#7D1C4A] bg-rose-50 text-[#7D1C4A]" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
+                        <input type="radio" name="role" value="student" required checked={input.role === "student"} onChange={changeEventHandler} className="h-4 w-4 accent-[#7D1C4A]" />
+                        <GraduationCap className="h-4 w-4 shrink-0" />
+                        <span className="font-medium">Candidate</span>
+                    </label>
+                    <label className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-3 text-sm transition ${input.role === "recruiter" ? "border-[#7D1C4A] bg-rose-50 text-[#7D1C4A]" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
+                        <input type="radio" name="role" value="recruiter" required checked={input.role === "recruiter"} onChange={changeEventHandler} className="h-4 w-4 accent-[#7D1C4A]" />
+                        <UsersRound className="h-4 w-4 shrink-0" />
+                        <span className="font-medium">Recruiter</span>
+                    </label>
+                </div>
+            </fieldset>
+
+            <Button type="submit" disabled={loading} className="mt-6 h-12 w-full rounded-xl bg-gradient-to-r from-[#7D1C4A] to-[#a34770] text-sm font-semibold shadow-md shadow-rose-950/10 transition hover:brightness-110">
+                {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Signing in...</> : <>Sign in <BriefcaseBusiness className="ml-2 h-4 w-4" /></>}
             </Button>
-          ) : (
-            <Button type="submit" className="w-full my-4">
-              Login
-            </Button>
-          )}
 
-          <span className="text-sm">
-            Don't have an account?
-            <Link to="/signup" className="text-blue-600">
-              Signup
-            </Link>
-          </span>
         </form>
-      </div>
-    </div>
-  );
-};
+    )
+}
 
-export default Login;
+export default Login
